@@ -1,0 +1,11 @@
+# NYC Planning's Geosupport image (Linux, amd64), tag = Geosupport release.
+# No network and no ports: Geosupport answers from files inside the image.
+services:
+  geosupport:
+    image: nycplanning/docker-geosupport:26.4.0
+    platform: linux/amd64
+    network_mode: none
+    volumes:
+      - ./:/work:ro
+    working_dir: /work
+    entrypoint: ["python", "lookup.py"]
