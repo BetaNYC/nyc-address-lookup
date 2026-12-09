@@ -1,0 +1,7 @@
+kind,borough,in1,in2,in3,expect_bbl,expect_bin,source,note
+address,MN,125,Worth St,,1001680032,,python-geosupport docs,known good
+address,MN,1,Bankers Trust Plaza,,1000540001,,BetaNYC/pops-map#20,vanity address; BIN 1000000 is a placeholder
+address,QN,104-30,Roosevelt Ave,,,,SLAM liquor-license leftovers,Queens hyphen
+address,QN,104 30,Roosevelt Ave,,,,SLAM liquor-license leftovers,Queens hyphen typed with a space
+corner,QN,126 St,Roosevelt Ave,,,,team/reference/nyc-address-matching.md,street corner
+block,MN,Madison Av,E 51 St,E 52 St,,,Geosupport UPG Function 3,mid-block
