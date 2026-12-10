@@ -26,6 +26,17 @@ built from [NYCPlanning/data-engineering](https://github.com/NYCPlanning/data-en
 the Python calls come from [`python-geosupport`](https://github.com/ishiland/python-geosupport).
 This repo contains none of Geosupport itself.
 
+## Test it
+
+Results so far: [RESULTS.md](RESULTS.md).
+
+```sh
+tests/fetch.sh                                   # public open data into data/ (git-ignored)
+python tests/make_input.py [--slam ../SLAM]      # data/in.csv and data/points.csv
+docker compose run --rm -T --entrypoint python geosupport tests/batch.py < data/in.csv > data/out.csv
+uv run --with pyproj python tests/score.py       # table by source and borough
+```
+
 ## Rules for this repo
 
 - **Never run this as a public web service.** It runs on your own machine with no network
