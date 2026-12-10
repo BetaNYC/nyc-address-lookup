@@ -26,6 +26,22 @@ built from [NYCPlanning/data-engineering](https://github.com/NYCPlanning/data-en
 the Python calls come from [`python-geosupport`](https://github.com/ishiland/python-geosupport).
 This repo contains none of Geosupport itself.
 
+## The address file (no Docker, no server)
+
+BetaNYC's MCP servers look addresses up in one SQLite file on the user's own computer. Nothing
+is sent anywhere. The file is built from NYC Planning's address directory (PAD) and its LION
+street map. Geosupport is the referee: `tests/referee.ts` scores the file against it. Plan: #11.
+
+```sh
+addressfile/make.sh          # downloads PAD and LION once, builds ~/.cache/betanyc/address/nyc-addresses.sqlite
+node addressfile/find_address.ts ~/.cache/betanyc/address/nyc-addresses.sqlite "E 161 St & Grand Concourse, Bronx"
+node addressfile/find_address.ts   # self-check
+```
+
+It finds street addresses, street corners (from LION) and PAD's named places ("Penn Station").
+It does not clean up messy text the way Geosupport does. MCP servers copy
+`addressfile/find_address.ts`; change it here first.
+
 ## Test it
 
 Results so far: [RESULTS.md](RESULTS.md).
@@ -35,6 +51,8 @@ tests/fetch.sh                                   # public open data into data/ (
 python tests/make_input.py [--slam ../SLAM]      # data/in.csv and data/points.csv
 docker compose run --rm -T --entrypoint python geosupport tests/batch.py < data/in.csv > data/out.csv
 uv run --with pyproj python tests/score.py       # table by source and borough
+uv run --with pyproj python tests/to_lonlat.py    # data/out_ll.csv: corner answers in lon/lat
+node tests/referee.ts                             # the address file vs Geosupport, row by row
 ```
 
 ## Rules for this repo
