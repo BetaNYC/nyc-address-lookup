@@ -30,17 +30,24 @@ This repo contains none of Geosupport itself.
 
 BetaNYC's MCP servers look addresses up in one SQLite file on the user's own computer. Nothing
 is sent anywhere. The file is built from NYC Planning's address directory (PAD) and its LION
-street map. Geosupport is the referee: `tests/referee.ts` scores the file against it. Plan: #11.
+street map. Geosupport is the referee, and `tests/referee.ts` scores the file against it. Plan: #11.
 
 ```sh
-addressfile/make.sh          # downloads PAD and LION once, builds ~/.cache/betanyc/address/nyc-addresses.sqlite
+addressfile/get.sh           # download the ready-made file (about 52 MB) from this repo's newest release
+addressfile/make.sh          # or build it yourself: downloads PAD and LION once, builds in about 15 seconds
 node addressfile/find_address.ts ~/.cache/betanyc/address/nyc-addresses.sqlite "E 161 St & Grand Concourse, Bronx"
 node addressfile/find_address.ts   # self-check
 ```
 
-It finds street addresses, street corners (from LION) and PAD's named places ("Penn Station").
-It does not clean up messy text the way Geosupport does. MCP servers copy
-`addressfile/find_address.ts`; change it here first.
+Both write `~/.cache/betanyc/address/nyc-addresses.sqlite` (about 190 MB). It finds street
+addresses, street corners (from LION) and PAD's named places ("Penn Station"). It cleans up common
+messy text from public records: number ranges (`2261-2263`), letters on house numbers (`3411A`),
+floors and units, number words (`ONE EAST 161ST ST`), short forms (`GRAND CONC`, `KINGS HGWY`),
+a wrong borough when the ZIP is right, and airport terminals and piers (`JFK INTL AIRPT TERM 7`
+reads as JFK). MCP servers copy `addressfile/find_address.ts`; change it here first.
+
+To publish a new file after a PAD or LION release: build it, run the self-check and
+`node tests/referee.ts`, then `addressfile/release.sh`. A person runs that step.
 
 ## Test it
 
@@ -76,6 +83,33 @@ Geosupport and its data: NYC Department of City Planning,
 [Geosupport Desktop Edition](https://www.nyc.gov/site/planning/data-maps/open-data.page#geocoding_application)
 and the [User Programming Guide](https://nycplanning.github.io/Geosupport-UPG/).
 
+## AI use in this project
+
+BetaNYC uses AI tools openly and with human accountability. The code, tests and documentation
+here were written by AI agents (Anthropic's Claude) working under the direction and review of
+BetaNYC staff. A staff member set the plan (issues #1 and #11), approved every commit and pull
+request, and decided every merge.
+
+What that means for the answers:
+
+- **No answer is AI-generated.** `find_address.ts` looks text up in the address file with plain
+  rules written in the code. No AI model runs when it looks up an address, and nothing guesses a
+  location.
+- **The address file is built from the City's own files.** `addressfile/build.py` builds it the
+  same way every time from NYC Planning's PAD and LION. Every change BetaNYC makes to that data is
+  listed in the file itself ("BetaNYC modified this data").
+- **It is checked against the City's own geocoder.** `tests/referee.ts` scores the file against
+  Geosupport on public records, and `RESULTS.md` reports what it gets right and wrong.
+- **Test data is public open data**, kept as place text and its source only.
+
+Questions about our approach: lab@beta.nyc.
+
 ## License
 
-Code: MIT (see `LICENSE`). Documentation: CC BY-SA 4.0.
+- **Code** (`addressfile/`, `tests/`, `lookup.py`): [MIT](LICENSE).
+- **Documentation, test results and the address file BetaNYC builds**: [Creative Commons
+  Attribution-ShareAlike 4.0](LICENSE-DATA). Reuse and adapt with credit to BetaNYC, and share
+  adaptations under the same license.
+
+PAD, LION and Geosupport are NYC Department of City Planning's public data and software; these
+licenses cover BetaNYC's work on top of them.
