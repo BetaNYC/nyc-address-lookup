@@ -75,28 +75,31 @@ geocoder for corners.
 
 ## The address file, refereed by Geosupport
 
-Added 2026-12-09. The address file (`addressfile/`, PAD plus LION street corners, in SQLite, read on
-the user's own computer) against Geosupport, on the same rows **as written**: no cleanup
-readings on either side. "Agree" means the same lot for an address, within 300 ft for a corner.
-The last column checks the rows only the file placed against the record's own map point.
+Updated 2026-12-09, with the file's own cleanup (PAD 26d, LION 26D). The address file
+(`addressfile/`, PAD plus LION street corners, in SQLite, read on the user's own computer) against
+Geosupport, on the same rows **as written**: the file cleans the text itself, Geosupport gets it
+raw. "Agree" means the same lot for an address, within 300 ft for a corner. The last column checks
+the rows only the file placed against the record's own map point.
 
-| Source | Kind | Rows | Geosupport placed | Address file placed | Agree, when both placed | File placed, Geosupport did not | …of those, within 1,000 ft of the record's own point |
-|---|---|---|---|---|---|---|---|
-| 311 address | address | 10,000 | 98.1% | 98.0% | 99.9% | 10 | 100.0% of 10 |
-| 311 corner | corner | 10,000 | 96.9% | 98.1% | 100.0% | 171 | 100.0% of 10 |
-| 311 place name | address | 148 | 80.4% | 76.4% | 100.0% | 3 | 100.0% of 3 |
-| NYPD crash address | address | 6,231 | 93.6% | 95.8% | 99.9% | 178 | 97.7% of 176 |
-| NYPD crash corner | corner | 11,061 | 92.6% | 97.3% | 100.0% | 720 | 100.0% of 706 |
-| liquor license | address | 24,728 | 90.2% | 90.0% | 99.9% | 532 | 100.0% of 531 |
+| Source | Kind | Rows | Geosupport placed | Address file placed | Agree, when both placed | …file gave one answer (else it asks which) | File placed, Geosupport did not | …of those, within 1,000 ft of the record's own point |
+|---|---|---|---|---|---|---|---|---|
+| 311 address | address | 10,000 | 98.1% | 98.2% | 99.9% | 100.0% | 13 | 100.0% of 13 |
+| 311 corner | corner | 10,000 | 96.9% | 98.3% | 100.0% | 93.1% | 172 | 100.0% of 10 |
+| 311 place name | address | 148 | 80.4% | 76.4% | 100.0% | 100.0% | 3 | 100.0% of 3 |
+| NYPD crash address | address | 6,231 | 93.6% | 96.3% | 99.9% | 100.0% | 178 | 96.6% of 176 |
+| NYPD crash corner | corner | 11,061 | 92.6% | 98.4% | 100.0% | 94.1% | 720 | 100.0% of 706 |
+| liquor license | address | 24,728 | 90.2% | 97.3% | 99.9% | 100.0% | 1818 | 98.8% of 1767 |
 
-- **Street corners:** the file placed more than Geosupport did on the plain corner rows. Part of
-  the gap is streets that cross twice, where Geosupport wants a compass direction (batch.py's
-  "compass" rows, not counted here). Where both placed a corner, they agreed (rounded to 100%).
-- **Addresses:** about the same as Geosupport on clean text. Geosupport pulls ahead only after
-  the cleanup readings (the table above), which the file does not have yet.
-- **NYPD crash addresses:** the file placed 178 that Geosupport did not; a few of those land more
-  than 1,000 ft from the crash's own point. Check them before trusting a crash address the file
-  alone placed.
+- **Liquor licenses:** 90.0% placed before the cleanup, 97.3% after, with agreement unchanged.
+  The cleanup rules came from looking at these same rows, so a fresh sample is the fair test.
+- **Street corners:** about 6% of corner answers name more than one crossing (streets that cross
+  twice, or a wide street drawn as several roadbeds more than 300 ft apart). The lookup then asks
+  which one. Where both placed a corner, the file's answers included Geosupport's.
+- **Place names:** still behind Geosupport (76.4% vs 80.4%). Most misses are parks, bridges and
+  waterfront names PAD doesn't list. Airports and piers now read as the airport or the pier.
+- **NYPD crash addresses:** the file placed 178 that Geosupport did not; a few land more than
+  1,000 ft from the crash's own point. Check them before trusting a crash address the file alone
+  placed.
 
 ## Compared with our PAD matcher
 
