@@ -2,3 +2,8 @@
 *.parquet
 *.zip
 data/
+
+# Python caches, made when the tests run. Never committed.
+__pycache__/
+*.pyc
+.venv/
