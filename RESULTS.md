@@ -73,6 +73,31 @@ recorded. "Median ft": distance from Geosupport's point to the point the source 
 Corners land within about 1 ft of the source's point, so 311 and NYPD appear to use the same
 geocoder for corners.
 
+## The address file, refereed by Geosupport
+
+Added 2026-12-09. The address file (`addressfile/`, PAD plus LION street corners, in SQLite, read on
+the user's own computer) against Geosupport, on the same rows **as written**: no cleanup
+readings on either side. "Agree" means the same lot for an address, within 300 ft for a corner.
+The last column checks the rows only the file placed against the record's own map point.
+
+| Source | Kind | Rows | Geosupport placed | Address file placed | Agree, when both placed | File placed, Geosupport did not | …of those, within 1,000 ft of the record's own point |
+|---|---|---|---|---|---|---|---|
+| 311 address | address | 10,000 | 98.1% | 98.0% | 99.9% | 10 | 100.0% of 10 |
+| 311 corner | corner | 10,000 | 96.9% | 98.1% | 100.0% | 171 | 100.0% of 10 |
+| 311 place name | address | 148 | 80.4% | 76.4% | 100.0% | 3 | 100.0% of 3 |
+| NYPD crash address | address | 6,231 | 93.6% | 95.8% | 99.9% | 178 | 97.7% of 176 |
+| NYPD crash corner | corner | 11,061 | 92.6% | 97.3% | 100.0% | 720 | 100.0% of 706 |
+| liquor license | address | 24,728 | 90.2% | 90.0% | 99.9% | 532 | 100.0% of 531 |
+
+- **Street corners:** the file placed more than Geosupport did on the plain corner rows. Part of
+  the gap is streets that cross twice, where Geosupport wants a compass direction (batch.py's
+  "compass" rows, not counted here). Where both placed a corner, they agreed (rounded to 100%).
+- **Addresses:** about the same as Geosupport on clean text. Geosupport pulls ahead only after
+  the cleanup readings (the table above), which the file does not have yet.
+- **NYPD crash addresses:** the file placed 178 that Geosupport did not; a few of those land more
+  than 1,000 ft from the crash's own point. Check them before trusting a crash address the file
+  alone placed.
+
 ## Compared with our PAD matcher
 
 The PAD matcher (SLAM's `pipeline/slam_pipeline/padmatch.py`, all rules) finds buildings only.
