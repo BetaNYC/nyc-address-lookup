@@ -31,6 +31,8 @@ for o in csv.DictReader(open("data/out.csv")):
     d = feet(at, own) if at and own else None
     if o["kind"] == "parts" and o["note"] not in SAFE and own and (d is None or d > 1000):
         continue
+    if o["note"].startswith("similar") and not own:
+        continue  # a similar-sounding street with no point to check: too risky
     if o["note"].startswith("compass"):
         if d is None or d > 500:
             continue

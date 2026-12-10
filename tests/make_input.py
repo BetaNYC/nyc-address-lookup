@@ -6,6 +6,7 @@
 --slam PATH: a BetaNYC/SLAM checkout. Adds its PAD matcher's cleanup readings for the liquor
 licenses (house-number ranges, Queens numbers with spaces, unit text, ...) as "parts" rows."""
 import csv, re, sys
+from fixes import readings  # place aliases and number cleanup
 COUNTY = {"NEW YORK": "1", "BRONX": "2", "KINGS": "3", "QUEENS": "4", "RICHMOND": "5"}
 BORO = {"MANHATTAN": "1", "BRONX": "2", "BROOKLYN": "3", "QUEENS": "4", "STATEN ISLAND": "5"}
 cands = None
@@ -24,6 +25,8 @@ for r in csv.DictReader(open("data/sla.csv")):
     if cands and b:
         for num, street, rule in cands(t, b):
             add("liquor license", "parts", rid, b, r["zipcode"], num, street, rule)
+    for num, street, rule in readings(t, b) if b else []:
+        add("liquor license", "parts", rid, b, r["zipcode"], num, street, rule)
     if m2 := re.match(r"^\s*(?:CORNER OF\s+)?(.+?)\s+(?:AND|&|/)\s+(.+?)\s*$", t, re.I):
         add("liquor license", "corner", rid, b, r["zipcode"], m2[1], m2[2])
 for t, kind in (("ADDRESS", "address"), ("PLACENAME", "address"), ("INTERSECTION", "corner"), ("BLOCKFACE", "block")):

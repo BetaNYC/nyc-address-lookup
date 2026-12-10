@@ -14,7 +14,8 @@
 
 How to run it again: `tests/fetch.sh`, `tests/make_input.py`, `tests/batch.py`, `tests/score.py`
 (see the README). Liquor licenses also used the cleanup readings from SLAM's PAD matcher
-(`--slam`, [BetaNYC/SLAM](https://github.com/BetaNYC/SLAM) at `b0c262d`).
+(`--slam`, [BetaNYC/SLAM](https://github.com/BetaNYC/SLAM) at `b0c262d`), plus our own in
+`tests/fixes.py`.
 
 ## Share of records placed
 
@@ -22,10 +23,10 @@ How to run it again: `tests/fetch.sh`, `tests/make_input.py`, `tests/batch.py`, 
 |---|---|---|---|---|---|
 | 311 address | Bronx | 2,032 | 100.0% | 99.8% | 100 |
 | 311 address | Brooklyn | 3,332 | 100.0% | 99.7% | 95 |
-| 311 address | Manhattan | 2,053 | 98.4% | 99.8% | 105 |
+| 311 address | Manhattan | 2,053 | 100.0% | 99.9% | 104 |
 | 311 address | Queens | 2,313 | 100.0% | 100.0% | 129 |
 | 311 address | Staten Island | 270 | 100.0% | 99.2% | 88 |
-| 311 address | All | 10,000 | 99.7% | 99.8% | 102 |
+| 311 address | All | 10,000 | 100.0% | 99.8% | 102 |
 | 311 block | Bronx | 332 | 95.5% | – | – |
 | 311 block | Brooklyn | 805 | 98.0% | – | – |
 | 311 block | Manhattan | 583 | 96.9% | – | – |
@@ -60,12 +61,12 @@ How to run it again: `tests/fetch.sh`, `tests/make_input.py`, `tests/batch.py`, 
 | NYPD crash corner | Staten Island | 412 | 97.8% | – | 1 |
 | NYPD crash corner | no borough | 373 | 0.0% | – | – |
 | NYPD crash corner | All | 11,061 | 92.6% | – | 1 |
-| liquor license | Bronx | 2,340 | 98.9% | – | 94 |
-| liquor license | Brooklyn | 6,351 | 99.4% | – | 83 |
-| liquor license | Manhattan | 9,935 | 99.2% | – | 93 |
-| liquor license | Queens | 5,294 | 97.7% | – | 86 |
-| liquor license | Staten Island | 807 | 99.0% | – | 84 |
-| liquor license | All | 24,727 | 98.9% | – | 87 |
+| liquor license | Bronx | 2,340 | 99.1% | – | 94 |
+| liquor license | Brooklyn | 6,351 | 99.7% | – | 83 |
+| liquor license | Manhattan | 9,935 | 99.6% | – | 93 |
+| liquor license | Queens | 5,294 | 98.9% | – | 86 |
+| liquor license | Staten Island | 807 | 99.1% | – | 84 |
+| liquor license | All | 24,727 | 99.4% | – | 87 |
 
 "Same lot as the City's own": for 311, how often Geosupport's lot (BBL) equals the lot 311
 recorded. "Median ft": distance from Geosupport's point to the point the source published.
@@ -79,10 +80,10 @@ It cannot place corners or blocks.
 
 | Source | Borough | PAD matcher | Geosupport |
 |---|---|---|---|
-| Liquor licenses | Queens | 92.8% | 97.7% |
-| Liquor licenses | All | 97.4% | 98.9% |
+| Liquor licenses | Queens | 92.8% | 98.9% |
+| Liquor licenses | All | 97.4% | 99.4% |
 | 311 addresses | Queens | 97.3% | 100.0% |
-| 311 addresses | All | 99.0% | 99.7% |
+| 311 addresses | All | 99.0% | 100.0% |
 | 311 place names | All | 77.0% | 98.0% |
 | NYPD crash addresses | All | 93.4% | 96.9% |
 
@@ -98,6 +99,16 @@ When both found a lot for a liquor license, they agreed 99.9% of the time.
 - **Streets that cross twice** (`3 AVE` and `E 165 ST`) need a compass direction. We try
   each one and keep the crossing nearest the record's own point (within 500 ft).
 - **ZIP when the borough is wrong or missing.** Only address lookups take a ZIP.
+- **House number apart from the street.** Free-form text is cut at 32 characters, so
+  `2570 ADAM CLAYTON POWELL JR BOULEVARD` failed until the number went in its own field.
+- **Other names for places** (`tests/fixes.py`): `JFK TERMINAL 7`, `LAGUARDIA AIRPORT`,
+  `PENN STATION`, `PIER 83`. Geosupport knows these, not `JFK INTL AIRPT TERM 7`.
+  LaGuardia has no terminal names, so every LaGuardia license lands on one airport point.
+- **Similar street names.** When Geosupport doesn't know a street it lists nearby names
+  (`WEBSTER HOUSES` for `WEBSTER AVE`). We try the ones that share the first word, keep one only
+  within 1,000 ft of the record's own point, and never without a point.
+- **No placeholder buildings.** A building number like `4000000` means "no building"
+  (airports, beaches), so we drop it and keep the point.
 
 ## Still not placed
 
@@ -105,9 +116,10 @@ When both found a lot for a liquor license, they agreed 99.9% of the time.
   without one: Geosupport needs a borough for those.
 - Streets that cross more than twice (`LINDEN BOULEVARD` and `I 678`): Geosupport needs a
   node number.
-- About 250 liquor licenses: airport terminals, piers, typos, and addresses outside the city
-  filed under a city county. Work on these continues in #4.
+- About 150 liquor licenses. Some are outside the five boroughs but filed under a city
+  county (Long Island, Westchester, upstate). Geosupport covers only the five boroughs.
+  Others need a street-name typo fix or a nearby house number. Work on these continues in #4.
 
 ## Speed
 
-About 95,000 lookups in 44 seconds on an Intel Mac running Colima.
+The first run: about 95,000 lookups in 44 seconds on an Intel Mac running Colima.
