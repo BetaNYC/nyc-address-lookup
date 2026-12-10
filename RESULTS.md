@@ -1,0 +1,113 @@
+# Results
+
+**Report generated:** 2026-12-09
+**Data current as of:** 2026-12-09 (all three sources pulled that day)
+**Geosupport:** `nycplanning/docker-geosupport:26.4.0`, run with no network
+
+## What we tested
+
+| Source | Dataset | Records | Why |
+|---|---|---|---|
+| NY State Liquor Authority licenses, five boroughs | [data.ny.gov `9s3h-dpkz`](https://data.ny.gov/d/9s3h-dpkz) | 24,727 | The hardest address text we have: typed by hand, ranges, unit text, airports |
+| 311 service requests since 2026-11-15, up to 10,000 of each location type | [NYC Open Data `erm2-nwe9`](https://data.cityofnewyork.us/d/erm2-nwe9) | 22,934 | Addresses, corners, blocks between two streets and place names, each with the City's own lot (BBL) and point |
+| NYPD motor vehicle collisions since 2026-09-01 | [NYC Open Data `h9gi-nx95`](https://data.cityofnewyork.us/d/h9gi-nx95) | 17,292 with a corner or an address (of 20,000) | Mid-block addresses and street corners |
+
+How to run it again: `tests/fetch.sh`, `tests/make_input.py`, `tests/batch.py`, `tests/score.py`
+(see the README). Liquor licenses also used the cleanup readings from SLAM's PAD matcher
+(`--slam`, [BetaNYC/SLAM](https://github.com/BetaNYC/SLAM) at `b0c262d`).
+
+## Share of records placed
+
+| Source | Borough | Records | Placed | Same lot as the City's own | Median ft from the record's own point |
+|---|---|---|---|---|---|
+| 311 address | Bronx | 2,032 | 100.0% | 99.8% | 100 |
+| 311 address | Brooklyn | 3,332 | 100.0% | 99.7% | 95 |
+| 311 address | Manhattan | 2,053 | 98.4% | 99.8% | 105 |
+| 311 address | Queens | 2,313 | 100.0% | 100.0% | 129 |
+| 311 address | Staten Island | 270 | 100.0% | 99.2% | 88 |
+| 311 address | All | 10,000 | 99.7% | 99.8% | 102 |
+| 311 block | Bronx | 332 | 95.5% | – | – |
+| 311 block | Brooklyn | 805 | 98.0% | – | – |
+| 311 block | Manhattan | 583 | 96.9% | – | – |
+| 311 block | Queens | 911 | 94.2% | – | – |
+| 311 block | Staten Island | 142 | 100.0% | – | – |
+| 311 block | no borough | 13 | 0.0% | – | – |
+| 311 block | All | 2,786 | 95.9% | – | – |
+| 311 corner | Bronx | 1,275 | 94.7% | – | 0 |
+| 311 corner | Brooklyn | 2,538 | 97.7% | – | 0 |
+| 311 corner | Manhattan | 2,603 | 98.6% | – | 0 |
+| 311 corner | Queens | 2,809 | 95.3% | – | 0 |
+| 311 corner | Staten Island | 761 | 99.3% | – | 0 |
+| 311 corner | no borough | 14 | 0.0% | – | – |
+| 311 corner | All | 10,000 | 96.8% | – | 0 |
+| 311 place name | Bronx | 22 | 100.0% | 100.0% | 213 |
+| 311 place name | Brooklyn | 25 | 100.0% | 100.0% | 33 |
+| 311 place name | Manhattan | 65 | 100.0% | 100.0% | 76 |
+| 311 place name | Queens | 34 | 91.2% | 96.7% | 257 |
+| 311 place name | Staten Island | 2 | 100.0% | 100.0% | 3365 |
+| 311 place name | All | 148 | 98.0% | 99.2% | 97 |
+| NYPD crash address | Bronx | 1,061 | 99.5% | – | 47 |
+| NYPD crash address | Brooklyn | 2,053 | 99.9% | – | 41 |
+| NYPD crash address | Manhattan | 1,219 | 99.4% | – | 48 |
+| NYPD crash address | Queens | 1,504 | 99.7% | – | 38 |
+| NYPD crash address | Staten Island | 218 | 100.0% | – | 37 |
+| NYPD crash address | no borough | 176 | 0.0% | – | – |
+| NYPD crash address | All | 6,231 | 96.9% | – | 43 |
+| NYPD crash corner | Bronx | 1,632 | 93.5% | – | 1 |
+| NYPD crash corner | Brooklyn | 3,461 | 98.0% | – | 1 |
+| NYPD crash corner | Manhattan | 2,066 | 98.3% | – | 1 |
+| NYPD crash corner | Queens | 3,117 | 92.7% | – | 1 |
+| NYPD crash corner | Staten Island | 412 | 97.8% | – | 1 |
+| NYPD crash corner | no borough | 373 | 0.0% | – | – |
+| NYPD crash corner | All | 11,061 | 92.6% | – | 1 |
+| liquor license | Bronx | 2,340 | 98.9% | – | 94 |
+| liquor license | Brooklyn | 6,351 | 99.4% | – | 83 |
+| liquor license | Manhattan | 9,935 | 99.2% | – | 93 |
+| liquor license | Queens | 5,294 | 97.7% | – | 86 |
+| liquor license | Staten Island | 807 | 99.0% | – | 84 |
+| liquor license | All | 24,727 | 98.9% | – | 87 |
+
+"Same lot as the City's own": for 311, how often Geosupport's lot (BBL) equals the lot 311
+recorded. "Median ft": distance from Geosupport's point to the point the source published.
+Corners land within about 1 ft of the source's point, so 311 and NYPD appear to use the same
+geocoder for corners.
+
+## Compared with our PAD matcher
+
+The PAD matcher (SLAM's `pipeline/slam_pipeline/padmatch.py`, all rules) finds buildings only.
+It cannot place corners or blocks.
+
+| Source | Borough | PAD matcher | Geosupport |
+|---|---|---|---|
+| Liquor licenses | Queens | 92.8% | 97.7% |
+| Liquor licenses | All | 97.4% | 98.9% |
+| 311 addresses | Queens | 97.3% | 100.0% |
+| 311 addresses | All | 99.0% | 99.7% |
+| 311 place names | All | 77.0% | 98.0% |
+| NYPD crash addresses | All | 93.4% | 96.9% |
+
+When both found a lot for a liquor license, they agreed 99.9% of the time.
+
+## What it takes to get these numbers
+
+- **Clean the text first.** On raw liquor-license text Geosupport placed only 93.1%. Ranges
+  like `244 246 4TH AVE` stop it. The PAD matcher's cleanup readings fix most of these.
+- **A safety rule for cleaned readings.** A reading that could move to another building must
+  land within 1,000 ft of the record's own point. Without it, raw `21 37 BROADWAY` (Queens)
+  matched 21 Broadway in Manhattan, about 9 miles away.
+- **Streets that cross twice** (`3 AVE` and `E 165 ST`) need a compass direction. We try
+  each one and keep the crossing nearest the record's own point (within 500 ft).
+- **ZIP when the borough is wrong or missing.** Only address lookups take a ZIP.
+
+## Still not placed
+
+- Records with no borough (NYPD crashes leave it blank for about 3%) and corners or blocks
+  without one: Geosupport needs a borough for those.
+- Streets that cross more than twice (`LINDEN BOULEVARD` and `I 678`): Geosupport needs a
+  node number.
+- About 250 liquor licenses: airport terminals, piers, typos, and addresses outside the city
+  filed under a city county. Work on these continues in #4.
+
+## Speed
+
+About 95,000 lookups in 44 seconds on an Intel Mac running Colima.
