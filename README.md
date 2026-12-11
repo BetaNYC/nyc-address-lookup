@@ -6,7 +6,7 @@ City Planning, so vanity addresses ("1 Bankers Trust Plaza"), Queens hyphenated 
 numbers ("104-30 Roosevelt Ave") and named places are handled the City's way.
 
 **Status: early test.** We are measuring how well Geosupport matches real addresses, borough
-by borough, before any BetaNYC tool depends on it. Plan: issue #1.
+by borough, before any BetaNYC tool depends on it. Plan: issue [#1](https://github.com/BetaNYC/nyc-address-lookup/issues/1).
 
 ## Run it
 
@@ -30,7 +30,7 @@ This repo contains none of Geosupport itself.
 
 BetaNYC's MCP servers look addresses up in one SQLite file on the user's own computer. Nothing
 is sent anywhere. The file is built from NYC Planning's address directory (PAD) and its LION
-street map. Geosupport is the referee, and `tests/referee.ts` scores the file against it. Plan: #11.
+street map. Geosupport is the referee, and `tests/referee.ts` scores the file against it. Plan: [#11](https://github.com/BetaNYC/nyc-address-lookup/issues/11).
 
 ```sh
 addressfile/get.sh           # download the ready-made file (about 52 MB) from this repo's newest release
@@ -87,7 +87,7 @@ and the [User Programming Guide](https://nycplanning.github.io/Geosupport-UPG/).
 
 BetaNYC uses AI tools openly and with human accountability. The code, tests and documentation
 here were written by AI agents (Anthropic's Claude) working under the direction and review of
-BetaNYC staff. A staff member set the plan (issues #1 and #11), approved every commit and pull
+BetaNYC staff. A staff member set the plan (issues [#1](https://github.com/BetaNYC/nyc-address-lookup/issues/1) and [#11](https://github.com/BetaNYC/nyc-address-lookup/issues/11)), approved every commit and pull
 request, and decided every merge.
 
 What that means for the answers:
