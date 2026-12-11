@@ -1,14 +1,81 @@
 # nyc-address-lookup
 
-Find where a New York City place is: an address, a street corner, or a block between two
-cross streets. It uses **Geosupport**, the City's own geocoder from the NYC Department of
-City Planning, so vanity addresses ("1 Bankers Trust Plaza"), Queens hyphenated house
-numbers ("104-30 Roosevelt Ave") and named places are handled the City's way.
+Find where a New York City place is: a street address, a street corner, a block between two
+cross streets, or a named place like "Penn Station". You get back the building (BIN), the tax
+lot (BBL) and a map point.
 
-**Status: early test.** We are measuring how well Geosupport matches real addresses, borough
-by borough, before any BetaNYC tool depends on it. Plan: issue [#1](https://github.com/BetaNYC/nyc-address-lookup/issues/1).
+There are two tools here, both built on the City's own data:
 
-## Run it
+- **The address file**: one SQLite file you keep on your own computer, plus a small lookup
+  script. It needs no Docker or server, and nothing you search leaves your computer. BetaNYC's MCP
+  servers use it.
+- **Geosupport**: the City's own geocoder, from the NYC Department of City Planning, run in
+  Docker. We use it to check the address file, row by row.
+
+**Status:** the address file is BetaNYC's standard address lookup for the MCP servers we build
+(decided 2026-12-09 in [#6](https://github.com/BetaNYC/nyc-address-lookup/issues/6), built in [#11](https://github.com/BetaNYC/nyc-address-lookup/issues/11)). We are
+still reviewing it before our websites use it. Overall plan: issue [#1](https://github.com/BetaNYC/nyc-address-lookup/issues/1).
+
+## Where to find things
+
+| What | Where |
+|---|---|
+| The address file itself (`nyc-addresses.sqlite`) | **Not in this repo.** It is too big for git, so it is a download on the [Releases page](https://github.com/BetaNYC/nyc-address-lookup/releases/latest). `addressfile/get.sh` fetches it for you |
+| The lookup script | [`addressfile/find_address.ts`](addressfile/find_address.ts) |
+| How the file is built | [`addressfile/build.py`](addressfile/build.py), run by [`addressfile/make.sh`](addressfile/make.sh) |
+| Geosupport lookup | [`lookup.py`](lookup.py) and [`compose.yml`](compose.yml) |
+| Tests | [`tests/`](tests/) |
+| Test results, by source and borough | [RESULTS.md](RESULTS.md) |
+| Plans, decisions and open questions | [Issues](https://github.com/BetaNYC/nyc-address-lookup/issues) |
+
+### Releases and tags
+
+Each release holds one address file, `nyc-addresses.sqlite.gz` (about 52 MB). Its tag names the
+two City files it was built from: `address-file-pad<PAD release>-lion<LION release>`. For example,
+[`address-file-pad26d-lion26d`](https://github.com/BetaNYC/nyc-address-lookup/releases/tag/address-file-pad26d-lion26d)
+is built from PAD 26d and LION 26D.
+
+`addressfile/get.sh` always downloads the newest release. To pin an older one, set `URL` to that
+release's download link.
+
+## Use the address file (no Docker)
+
+Needs a current [Node.js](https://nodejs.org/) (tested on Node 26). It uses Node's built-in SQLite and runs the TypeScript file as-is.
+
+```sh
+addressfile/get.sh                 # download the newest file to ~/.cache/betanyc/address/nyc-addresses.sqlite
+node addressfile/find_address.ts   # self-check: prints "ok"
+node addressfile/find_address.ts ~/.cache/betanyc/address/nyc-addresses.sqlite "E 161 St & Grand Concourse, Bronx"
+```
+
+The file unzips to about 190 MB. It is built from NYC Planning's address directory (PAD) and its
+LION street map. It finds street addresses, street corners (from LION) and PAD's named places
+("Penn Station"). It also cleans up messy text from public records:
+
+- number ranges (`2261-2263`) and letters on house numbers (`3411A`)
+- floors and units, and number words (`ONE EAST 161ST ST`)
+- short forms (`GRAND CONC`, `KINGS HGWY`)
+- a wrong borough when the ZIP is right
+- airport terminals and piers (`JFK INTL AIRPT TERM 7` reads as JFK)
+
+BetaNYC's MCP servers copy `addressfile/find_address.ts`. Change it here first, then copy it.
+
+### Build the file yourself
+
+```sh
+addressfile/make.sh   # downloads PAD and LION once (about 750 MB), then builds the file
+```
+
+Needs [uv](https://docs.astral.sh/uv/). It writes the same path as `get.sh`. LION's release is
+set with `LION=26d` (or the newest).
+
+### Publish a new file
+
+After NYC Planning puts out a new PAD or LION: build the file, run the self-check and
+`node tests/referee.ts`, then `addressfile/release.sh`. That makes a new release and tag. A
+person runs that step.
+
+## Use Geosupport (Docker)
 
 Needs Docker on an Intel (amd64) machine, or a Mac running [Colima](https://github.com/abiosoft/colima).
 
@@ -18,36 +85,13 @@ docker compose run --rm geosupport corner  QN "126 St" "Roosevelt Av"
 docker compose run --rm geosupport block   MN "Madison Av" "E 51 St" "E 52 St"
 ```
 
-Prints Geosupport's full answer as JSON (BBL, BIN, coordinates, districts). When it can't
-match, it prints Geosupport's message and exits 1. It never guesses.
+It prints Geosupport's full answer as JSON (BBL, BIN, coordinates, districts). When it can't
+find a match, it prints Geosupport's message and exits 1. It never guesses.
 
 The image is NYC Planning's [`nycplanning/docker-geosupport`](https://hub.docker.com/r/nycplanning/docker-geosupport),
-built from [NYCPlanning/data-engineering](https://github.com/NYCPlanning/data-engineering);
-the Python calls come from [`python-geosupport`](https://github.com/ishiland/python-geosupport).
-This repo contains none of Geosupport itself.
-
-## The address file (no Docker, no server)
-
-BetaNYC's MCP servers look addresses up in one SQLite file on the user's own computer. Nothing
-is sent anywhere. The file is built from NYC Planning's address directory (PAD) and its LION
-street map. Geosupport is the referee, and `tests/referee.ts` scores the file against it. Plan: [#11](https://github.com/BetaNYC/nyc-address-lookup/issues/11).
-
-```sh
-addressfile/get.sh           # download the ready-made file (about 52 MB) from this repo's newest release
-addressfile/make.sh          # or build it yourself: downloads PAD and LION once, builds in about 15 seconds
-node addressfile/find_address.ts ~/.cache/betanyc/address/nyc-addresses.sqlite "E 161 St & Grand Concourse, Bronx"
-node addressfile/find_address.ts   # self-check
-```
-
-Both write `~/.cache/betanyc/address/nyc-addresses.sqlite` (about 190 MB). It finds street
-addresses, street corners (from LION) and PAD's named places ("Penn Station"). It cleans up common
-messy text from public records: number ranges (`2261-2263`), letters on house numbers (`3411A`),
-floors and units, number words (`ONE EAST 161ST ST`), short forms (`GRAND CONC`, `KINGS HGWY`),
-a wrong borough when the ZIP is right, and airport terminals and piers (`JFK INTL AIRPT TERM 7`
-reads as JFK). MCP servers copy `addressfile/find_address.ts`; change it here first.
-
-To publish a new file after a PAD or LION release: build it, run the self-check and
-`node tests/referee.ts`, then `addressfile/release.sh`. A person runs that step.
+built from [NYCPlanning/data-engineering](https://github.com/NYCPlanning/data-engineering).
+The Python calls come from [`python-geosupport`](https://github.com/ishiland/python-geosupport),
+which is inside the image. This repo contains none of Geosupport itself.
 
 ## Test it
 
@@ -58,30 +102,31 @@ tests/fetch.sh                                   # public open data into data/ (
 python tests/make_input.py [--slam ../SLAM]      # data/in.csv and data/points.csv
 docker compose run --rm -T --entrypoint python geosupport tests/batch.py < data/in.csv > data/out.csv
 uv run --with pyproj python tests/score.py       # table by source and borough
-uv run --with pyproj python tests/to_lonlat.py    # data/out_ll.csv: corner answers in lon/lat
-node tests/referee.ts                             # the address file vs Geosupport, row by row
+uv run --with pyproj python tests/to_lonlat.py   # data/out_ll.csv: corner answers in lon/lat
+node tests/referee.ts                            # the address file vs Geosupport, row by row
 ```
+
+`--slam` is optional. It adds the cleanup rules from the PAD matcher in
+[BetaNYC/SLAM](https://github.com/BetaNYC/SLAM) (`pipeline/slam_pipeline/padmatch.py`), so it
+needs a SLAM checkout next to this one. RESULTS.md names the SLAM commit we used.
 
 ## Rules for this repo
 
-- **Never run this as a public web service.** It runs on your own machine with no network
-  (`network_mode: none`). Searches can be people's home addresses.
+- **Never run this as a public web service.** It runs on your own machine. Geosupport runs with
+  no network (`network_mode: none`). Searches can be people's home addresses.
 - **No logs, no search history** in the repo.
 - **Test cases are address text plus where it came from** (`tests/cases.csv`). No names,
   no complaint text, no dates.
 
-## Why not write our own matcher?
-
-We tried. Matching against the City's address file (PAD) gets about 97% of restaurant
-addresses, but misses more in Queens and has no street corners, mid-block locations or
-vanity addresses. Geosupport already does all of those. Our PAD matcher lives in
-[SLAM](https://github.com/BetaNYC/SLAM) (`pipeline/slam_pipeline/padmatch.py`).
-
 ## Data and credit
 
-Geosupport and its data: NYC Department of City Planning,
-[Geosupport Desktop Edition](https://www.nyc.gov/site/planning/data-maps/open-data.page#geocoding_application)
-and the [User Programming Guide](https://nycplanning.github.io/Geosupport-UPG/).
+- **PAD** (Property Address Directory) and **LION** (the City's street map): NYC Department of
+  City Planning. `addressfile/make.sh` shows where each is downloaded from.
+- **Geosupport** and its data: NYC Department of City Planning,
+  [Geosupport Desktop Edition](https://www.nyc.gov/site/planning/data-maps/open-data.page#geocoding_application)
+  and the [User Programming Guide](https://nycplanning.github.io/Geosupport-UPG/).
+- **Test data**: NY State Liquor Authority licenses, NYC 311 service requests and NYPD motor
+  vehicle collisions, all public open data. Links in [RESULTS.md](RESULTS.md).
 
 ## AI use in this project
 
@@ -104,6 +149,32 @@ What that means for the answers:
 
 Questions about our approach: lab@beta.nyc.
 
+## About BetaNYC
+
+[BetaNYC](https://beta.nyc) builds and maintains this project. We're New York's civic technology
+and open data community, founded in 2008, and we work to improve lives in New York through civic
+design, technology, and data.
+
+We run public events, meetups, and hands-on data classes all year, including
+[NYC School of Data](https://www.schoolofdata.nyc/) and [CityCamp NYC](https://citycamp.nyc).
+See what's coming up on our [events calendar](https://www.beta.nyc/events/).
+
+### Building on this? Tell us!
+
+If you build something with this project, we'd love to hear about it, and we can help other New
+Yorkers find it. [Subscribe to our weekly newsletter](https://beta.nyc/newsletter), or
+[send us a link](https://www.beta.nyc/newsletter-inbox/) for an upcoming issue.
+
+### Contributing
+
+Issues and pull requests are welcome. Found a wrong answer? Open an
+[issue](https://github.com/BetaNYC/nyc-address-lookup/issues) with the address text and where it
+came from, but never a person's name or home address.
+
+### Support our work
+
+This project is free. Freedom isn't free. [Become a Beta Builder](https://beta.nyc/donate/).
+
 ## License
 
 - **Code** (`addressfile/`, `tests/`, `lookup.py`): [MIT](LICENSE).
@@ -111,5 +182,5 @@ Questions about our approach: lab@beta.nyc.
   Attribution-ShareAlike 4.0](LICENSE-DATA). Reuse and adapt with credit to BetaNYC, and share
   adaptations under the same license.
 
-PAD, LION and Geosupport are NYC Department of City Planning's public data and software; these
+PAD, LION and Geosupport are NYC Department of City Planning's public data and software. These
 licenses cover BetaNYC's work on top of them.
