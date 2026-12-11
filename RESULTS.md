@@ -146,7 +146,7 @@ When both found a lot for a liquor license, they agreed 99.9% of the time.
   node number.
 - About 150 liquor licenses. Some are outside the five boroughs but filed under a city
   county (Long Island, Westchester, upstate). Geosupport covers only the five boroughs.
-  Others need a street-name typo fix or a nearby house number. Work on these continues in #4.
+  Others need a street-name typo fix or a nearby house number. Work on these continues in [#4](https://github.com/BetaNYC/nyc-address-lookup/issues/4).
 
 ## Speed
 
